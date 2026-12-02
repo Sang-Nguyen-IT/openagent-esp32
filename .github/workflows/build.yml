@@ -49,6 +49,8 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           BEFORE_SHA: ${{ github.event.before }}
+          INPUT_BOARD: ${{ inputs.board }}
+          INPUT_VARIANT: ${{ inputs.variant }}
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           CHANGED_FILE="$RUNNER_TEMP/changed-files.txt"
@@ -78,8 +80,8 @@ jobs:
 
           # OpenAgent fork: explicit board input overrides change detection —
           # filter the catalog instead of deriving variants from the diff.
-          if [[ "$EVENT_NAME" == "workflow_dispatch" && -n "${{ inputs.board }}" ]]; then
-            python3 scripts/build.py --list-boards --json | python3 -c "import json,sys; board,variant=sys.argv[1],sys.argv[2]; entries=[{k:v[k] for k in ('board','name','full_name')} for v in json.load(sys.stdin) if v['board']==board and (not variant or v['name']==variant)]; print(json.dumps(entries)) if entries else sys.exit('no variants match board=%r variant=%r' % (board, variant))" "${{ inputs.board }}" "${{ inputs.variant }}" > "$RUNNER_TEMP/variants.json"
+          if [[ "$EVENT_NAME" == "workflow_dispatch" && -n "$INPUT_BOARD" ]]; then
+            python3 scripts/build.py --list-boards --json | python3 -c "import json,sys; board,variant=sys.argv[1],sys.argv[2]; entries=[{k:v[k] for k in ('board','name','full_name')} for v in json.load(sys.stdin) if v['board']==board and (not variant or v['name']==variant)]; print(json.dumps(entries)) if entries else sys.exit('no variants match board=%r variant=%r' % (board, variant))" "$INPUT_BOARD" "$INPUT_VARIANT" > "$RUNNER_TEMP/variants.json"
           fi
 
           {
