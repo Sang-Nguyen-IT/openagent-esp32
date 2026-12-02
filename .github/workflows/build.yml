@@ -2,7 +2,19 @@ name: Build Boards
 
 on:
   # Manual runs exercise the full matrix, including CI-specific options.
+  # OpenAgent fork addition: optional board/variant inputs build a single
+  # variant instead of the full matrix — iterating on one board must not
+  # cost 197 parallel builds.
   workflow_dispatch:
+    inputs:
+      board:
+        description: Board directory under main/boards (empty = full matrix)
+        required: false
+        default: ''
+      variant:
+        description: Variant name within the board (empty = all variants of the board)
+        required: false
+        default: 
   push:
     branches:
       - main
@@ -63,6 +75,13 @@ jobs:
 
           # Keep the full manual matrix out of environment variables.
           python scripts/build.py --select-changed < "$CHANGED_FILE" > "$RUNNER_TEMP/variants.json"
+
+          # OpenAgent fork: explicit board input overrides change detection —
+          # filter the catalog instead of deriving variants from the diff.
+          if [[ "$EVENT_NAME" == "workflow_dispatch" && -n "${{ inputs.board }}" ]]; then
+            python3 scripts/build.py --list-boards --json | python3 -c "import json,sys; board,variant=sys.argv[1],sys.argv[2]; entries=[{k:v[k] for k in ('board','name','full_name')} for v in json.load(sys.stdin) if v['board']==board and (not variant or v['name']==variant)]; print(json.dumps(entries)) if entries else sys.exit('no variants match board=%r variant=%r' % (board, variant))" "${{ inputs.board }}" "${{ inputs.variant }}" > "$RUNNER_TEMP/variants.json"
+          fi
+
           {
             printf 'variants='
             cat "$RUNNER_TEMP/variants.json"
