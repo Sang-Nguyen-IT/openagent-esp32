@@ -1,0 +1,14 @@
+{
+    "type": "openagent-mini",
+    "target": "esp32s3",
+    "builds": [
+        {
+            "name": "openagent-mini-lite",
+            "sdkconfig_append": [
+                "CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y",
+                "CONFIG_PARTITION_TABLE_CUSTOM_FILENAME=\"partitions/v2/16m.csv\"",
+                "CONFIG_LCD_GC9A01_240X240=y"
+            ]
+        }
+    ]
+}
