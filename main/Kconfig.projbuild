@@ -6,6 +6,24 @@ config OTA_URL
     help
         The application will access this URL to check for new firmwares and server address.
 
+# OpenAgent LAN control server (docs/robot/LAN_PROTOCOL.md). Board-agnostic
+# websocket endpoint /ws:8080 routing MCP tools/call frames into the shared
+# McpServer dispatch with per-socket reply routing and bearer-token auth.
+config LAN_CONTROL_SERVER
+    bool "LAN control server (app direct control)"
+    default y
+    select HTTPD_WS_SUPPORT
+    help
+        On-device websocket control endpoint for the OpenAgent app.
+
+config LAN_CONTROL_ALLOW_UNPAIRED
+    bool "Allow unauthenticated LAN control when no pairing token exists"
+    default y
+    help
+        Development convenience for bring-up before claim pairing lands
+        (FW2). Disable for production releases: an unpaired device then
+        answers only the capability probe.
+
 choice
     prompt "Flash Assets"
     default FLASH_DEFAULT_ASSETS if !USE_EMOTE_MESSAGE_STYLE

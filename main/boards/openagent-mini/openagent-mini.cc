@@ -7,20 +7,24 @@
 // until the dual-display architecture decision lands.
 
 #include "wifi_board.h"
-#include "codecs/no_audio_codec.h"
-#include "display/lcd_display.h"
-#include "system_reset.h"
-#include "application.h"
-#include "button.h"
-#include "config.h"
-#include "led/single_led.h"
-#include "assets/lang_config.h"
-#include <wifi_station.h>
-#include <esp_log.h>
-#include <esp_lcd_panel_vendor.h>
+#if CONFIG_LAN_CONTROL_SERVER
+#include "lan_control_server.h"
+#include "mcp_server.h"
+#endif
+#include <driver/spi_common.h>
 #include <esp_lcd_panel_io.h>
 #include <esp_lcd_panel_ops.h>
-#include <driver/spi_common.h>
+#include <esp_lcd_panel_vendor.h>
+#include <esp_log.h>
+#include <wifi_station.h>
+#include "application.h"
+#include "assets/lang_config.h"
+#include "button.h"
+#include "codecs/no_audio_codec.h"
+#include "config.h"
+#include "display/lcd_display.h"
+#include "led/single_led.h"
+#include "system_reset.h"
 
 #include "esp_lcd_gc9a01.h"
 
@@ -48,13 +52,13 @@ static const gc9a01_lcd_init_cmd_t gc9107_lcd_init_cmds[] = {
     {0xc6, (uint8_t[]){0x21}, 1, 0},
     {0xc7, (uint8_t[]){0x15}, 1, 0},
     {0xf0,
-    (uint8_t[]){0x1D, 0x38, 0x09, 0x4D, 0x92, 0x2F, 0x35, 0x52, 0x1E, 0x0C,
-                0x04, 0x12, 0x14, 0x1f},
-    14, 0},
+     (uint8_t[]){0x1D, 0x38, 0x09, 0x4D, 0x92, 0x2F, 0x35, 0x52, 0x1E, 0x0C, 0x04, 0x12, 0x14,
+                 0x1f},
+     14, 0},
     {0xf1,
-    (uint8_t[]){0x16, 0x40, 0x1C, 0x54, 0xA9, 0x2D, 0x2E, 0x56, 0x10, 0x0D,
-                0x0C, 0x1A, 0x14, 0x1E},
-    14, 0},
+     (uint8_t[]){0x16, 0x40, 0x1C, 0x54, 0xA9, 0x2D, 0x2E, 0x56, 0x10, 0x0D, 0x0C, 0x1A, 0x14,
+                 0x1E},
+     14, 0},
     {0xf4, (uint8_t[]){0x00, 0x00, 0xFF}, 3, 0},
     {0xba, (uint8_t[]){0xFF, 0xFF}, 2, 0},
 };
@@ -64,6 +68,9 @@ static const gc9a01_lcd_init_cmd_t gc9107_lcd_init_cmds[] = {
 class OpenAgentMini : public WifiBoard {
 private:
     Button boot_button_;
+#if CONFIG_LAN_CONTROL_SERVER
+    LanControlServer* lan_control_ = nullptr;
+#endif
     Display* display_ = nullptr;
     esp_lcd_panel_io_handle_t panel_io_ = nullptr;
     esp_lcd_panel_handle_t panel_ = nullptr;
@@ -115,14 +122,9 @@ private:
         ESP_ERROR_CHECK(esp_lcd_panel_swap_xy(panel_, DISPLAY_SWAP_XY));
         ESP_ERROR_CHECK(esp_lcd_panel_mirror(panel_, DISPLAY_MIRROR_X, DISPLAY_MIRROR_Y));
 
-        display_ = new SpiLcdDisplay(panel_io_, panel_,
-                                    DISPLAY_WIDTH,
-                                    DISPLAY_HEIGHT,
-                                    DISPLAY_OFFSET_X,
-                                    DISPLAY_OFFSET_Y,
-                                    DISPLAY_MIRROR_X,
-                                    DISPLAY_MIRROR_Y,
-                                    DISPLAY_SWAP_XY);
+        display_ = new SpiLcdDisplay(panel_io_, panel_, DISPLAY_WIDTH, DISPLAY_HEIGHT,
+                                     DISPLAY_OFFSET_X, DISPLAY_OFFSET_Y, DISPLAY_MIRROR_X,
+                                     DISPLAY_MIRROR_Y, DISPLAY_SWAP_XY);
     }
 
     void InitializeButtons() {
@@ -135,6 +137,36 @@ private:
             app.ToggleChatState();
         });
     }
+
+#if CONFIG_LAN_CONTROL_SERVER
+    void InitializeLanControl() {
+        lan_control_ = new LanControlServer();
+        if (!lan_control_->Start(8080)) {
+            delete lan_control_;
+            lan_control_ = nullptr;
+            return;
+        }
+        // Tool surface per docs/robot/LAN_PROTOCOL.md D3. Only the identity
+        // probe ships in this slice — hardware-backed methods (status, move,
+        // lights, servo) register as their subsystems land, and the wire
+        // contract for absent tooling is the app's unsupported path.
+        McpServer::GetInstance().AddTool("self.oa.caps",
+                                         "OpenAgent owned-firmware capability probe",
+                                         PropertyList(), [](const PropertyList&) -> ReturnValue {
+                                             cJSON* caps = cJSON_CreateObject();
+                                             cJSON_AddStringToObject(caps, "fw", "openagent");
+                                             cJSON_AddNumberToObject(caps, "rev", 2);
+                                             cJSON* features = cJSON_CreateArray();
+                                             cJSON_AddItemToObject(caps, "features", features);
+                                             return caps;
+                                         });
+    }
+
+    void StartNetwork() override {
+        WifiBoard::StartNetwork();
+        InitializeLanControl();
+    }
+#endif
 
 public:
     OpenAgentMini() : boot_button_(BOOT_BUTTON_GPIO) {
@@ -153,14 +185,14 @@ public:
 
     virtual AudioCodec* GetAudioCodec() override {
         static NoAudioCodecSimplex audio_codec(AUDIO_INPUT_SAMPLE_RATE, AUDIO_OUTPUT_SAMPLE_RATE,
-            AUDIO_I2S_SPK_GPIO_BCLK, AUDIO_I2S_SPK_GPIO_LRCK, AUDIO_I2S_SPK_GPIO_DOUT, I2S_STD_SLOT_RIGHT,
-            AUDIO_I2S_MIC_GPIO_SCK, AUDIO_I2S_MIC_GPIO_WS, AUDIO_I2S_MIC_GPIO_DIN, I2S_STD_SLOT_LEFT);
+                                               AUDIO_I2S_SPK_GPIO_BCLK, AUDIO_I2S_SPK_GPIO_LRCK,
+                                               AUDIO_I2S_SPK_GPIO_DOUT, I2S_STD_SLOT_RIGHT,
+                                               AUDIO_I2S_MIC_GPIO_SCK, AUDIO_I2S_MIC_GPIO_WS,
+                                               AUDIO_I2S_MIC_GPIO_DIN, I2S_STD_SLOT_LEFT);
         return &audio_codec;
     }
 
-    virtual Display* GetDisplay() override {
-        return display_;
-    }
+    virtual Display* GetDisplay() override { return display_; }
 
     virtual Backlight* GetBacklight() override {
         if (DISPLAY_BACKLIGHT_PIN != GPIO_NUM_NC) {

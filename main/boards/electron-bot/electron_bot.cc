@@ -7,16 +7,16 @@
 #include <esp_log.h>
 
 #include "application.h"
-#include "codecs/no_audio_codec.h"
 #include "button.h"
+#include "codecs/no_audio_codec.h"
 #include "config.h"
 #include "display/lcd_display.h"
 #include "driver/spi_master.h"
 #include "electron_emoji_display.h"
+#include "lan_control_server.h"
 #include "movements.h"
 #include "power_manager.h"
 #include "system_reset.h"
-#include "websocket_control_server.h"
 #include "wifi_board.h"
 
 #define TAG "ElectronBot"
@@ -29,7 +29,7 @@ private:
     Display* display_;
     PowerManager* power_manager_;
     Button boot_button_;
-    WebSocketControlServer* ws_control_server_;
+    LanControlServer* ws_control_server_;
 
     void InitializePowerManager() {
         power_manager_ =
@@ -87,8 +87,8 @@ private:
 
     void InitializeController() { InitializeElectronBotController(); }
 
-    void InitializeWebSocketControlServer() {
-        ws_control_server_ = new WebSocketControlServer();
+    void InitializeLanControlServer() {
+        ws_control_server_ = new LanControlServer();
         if (!ws_control_server_->Start(8080)) {
             delete ws_control_server_;
             ws_control_server_ = nullptr;
@@ -106,7 +106,7 @@ private:
         WifiBoard::StartNetwork();
         vTaskDelay(pdMS_TO_TICKS(1000));
 
-        InitializeWebSocketControlServer();
+        InitializeLanControlServer();
     }
 
 public:
