@@ -68,6 +68,7 @@ list(APPEND SOURCES
 )
 if(CONFIG_LAN_CONTROL_SERVER)
     list(APPEND SOURCES "boards/common/lan_control_server.cc")
+    list(APPEND SOURCES "boards/common/openagent_lan_tools.cc")
 endif()
 if(CONFIG_XIAOZHI_NETWORK_ETHERNET)
     list(APPEND SOURCES "boards/common/ethernet_board.cc")

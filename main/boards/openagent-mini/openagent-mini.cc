@@ -9,7 +9,7 @@
 #include "wifi_board.h"
 #if CONFIG_LAN_CONTROL_SERVER
 #include "lan_control_server.h"
-#include "mcp_server.h"
+#include "openagent_lan_tools.h"
 #endif
 #include <driver/spi_common.h>
 #include <esp_lcd_panel_io.h>
@@ -146,20 +146,10 @@ private:
             lan_control_ = nullptr;
             return;
         }
-        // Tool surface per docs/robot/LAN_PROTOCOL.md D3. Only the identity
-        // probe ships in this slice — hardware-backed methods (status, move,
-        // lights, servo) register as their subsystems land, and the wire
-        // contract for absent tooling is the app's unsupported path.
-        McpServer::GetInstance().AddTool("self.oa.caps",
-                                         "OpenAgent owned-firmware capability probe",
-                                         PropertyList(), [](const PropertyList&) -> ReturnValue {
-                                             cJSON* caps = cJSON_CreateObject();
-                                             cJSON_AddStringToObject(caps, "fw", "openagent");
-                                             cJSON_AddNumberToObject(caps, "rev", 2);
-                                             cJSON* features = cJSON_CreateArray();
-                                             cJSON_AddItemToObject(caps, "features", features);
-                                             return caps;
-                                         });
+        // Tool surface per docs/robot/LAN_PROTOCOL.md D3 — shared module so
+        // every OpenAgent board speaks the same dbRobot-compat contract.
+        // Hardware-backed methods register as their subsystems land.
+        RegisterOpenAgentLanTools();
     }
 
     void StartNetwork() override {
