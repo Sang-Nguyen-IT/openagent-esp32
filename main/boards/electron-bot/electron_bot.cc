@@ -8,6 +8,7 @@
 
 #include "application.h"
 #include "button.h"
+#include "claim_secret.h"
 #include "codecs/no_audio_codec.h"
 #include "config.h"
 #include "display/lcd_display.h"
@@ -88,6 +89,9 @@ private:
     void InitializeController() { InitializeElectronBotController(); }
 
     void InitializeLanControlServer() {
+        // Same claim credential as every OpenAgent board — see
+        // boards/common/claim_secret.h and PAIRING.md v1.
+        EnsureAndPresentOpenAgentClaimSecret(GetDisplay());
         ws_control_server_ = new LanControlServer();
         if (!ws_control_server_->Start(8080)) {
             delete ws_control_server_;

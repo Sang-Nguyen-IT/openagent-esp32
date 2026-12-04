@@ -8,6 +8,7 @@
 
 #include "wifi_board.h"
 #if CONFIG_LAN_CONTROL_SERVER
+#include "claim_secret.h"
 #include "lan_control_server.h"
 #include "openagent_lan_tools.h"
 #endif
@@ -140,6 +141,11 @@ private:
 
 #if CONFIG_LAN_CONTROL_SERVER
     void InitializeLanControl() {
+        // Device claim credential (PAIRING.md v1): generated once on first
+        // boot, mirrors into the LAN Bearer token while unclaimed. Serial
+        // banner always; the round face display shows it briefly at boot —
+        // out-of-band channels only, never a wire payload.
+        EnsureAndPresentOpenAgentClaimSecret(display_);
         lan_control_ = new LanControlServer();
         if (!lan_control_->Start(8080)) {
             delete lan_control_;
