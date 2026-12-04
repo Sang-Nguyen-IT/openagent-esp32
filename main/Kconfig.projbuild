@@ -24,6 +24,14 @@ config LAN_CONTROL_ALLOW_UNPAIRED
         (FW2). Disable for production releases: an unpaired device then
         answers only the capability probe.
 
+config OPENAGENT_CLOUD_URL
+    string "OpenAgent cloud base URL for attestation"
+    default "https://openagent.vn"
+    help
+        Device-side attestation POSTs go to <base>/api/robot/v1/robots/attest.
+        Override only for development against a local server; production
+        firmware must keep the TLS default.
+
 choice
     prompt "Flash Assets"
     default FLASH_DEFAULT_ASSETS if !USE_EMOTE_MESSAGE_STYLE

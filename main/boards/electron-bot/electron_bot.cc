@@ -16,6 +16,8 @@
 #include "electron_emoji_display.h"
 #include "lan_control_server.h"
 #include "movements.h"
+#include "openagent_lan_tools.h"
+#include "openagent_provisioning.h"
 #include "power_manager.h"
 #include "system_reset.h"
 #include "wifi_board.h"
@@ -98,6 +100,12 @@ private:
             ws_control_server_ = nullptr;
             return;
         }
+
+        // Same dbRobot-compat contract as every OpenAgent board — plus
+        // `move` in the discovery caps since this board dances.
+        RegisterOpenAgentLanTools();
+        StartOpenAgentMdnsAdvertisement(8080, "read,display,sound,move");
+        StartOpenAgentAttestation();
 
         Application::GetInstance().RegisterMcpBroadcastCallback([this](const std::string& payload) {
             if (ws_control_server_) {

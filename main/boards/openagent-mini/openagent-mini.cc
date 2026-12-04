@@ -11,6 +11,7 @@
 #include "claim_secret.h"
 #include "lan_control_server.h"
 #include "openagent_lan_tools.h"
+#include "openagent_provisioning.h"
 #endif
 #include <driver/spi_common.h>
 #include <esp_lcd_panel_io.h>
@@ -156,6 +157,10 @@ private:
         // every OpenAgent board speaks the same dbRobot-compat contract.
         // Hardware-backed methods register as their subsystems land.
         RegisterOpenAgentLanTools();
+        // Discovery + cloud attestation (PAIRING.md): the lite devkit has a
+        // display and audio but no motors, so `move` stays out of the caps.
+        StartOpenAgentMdnsAdvertisement(8080, "read,display,sound");
+        StartOpenAgentAttestation();
     }
 
     void StartNetwork() override {
