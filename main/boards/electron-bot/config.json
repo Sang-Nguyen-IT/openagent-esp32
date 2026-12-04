@@ -5,7 +5,8 @@
         {
             "name": "electron-bot",
             "sdkconfig_append": [
-                "CONFIG_HTTPD_WS_SUPPORT=y"
+                "CONFIG_HTTPD_WS_SUPPORT=y",
+                "CONFIG_OTA_URL=\"https://openagent.vn/api/robot/ota\""
             ]
         }
     ]

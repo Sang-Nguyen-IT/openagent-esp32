@@ -5,7 +5,8 @@
         {
             "name": "openagent-mini-lite",
             "sdkconfig_append": [
-                "CONFIG_LCD_GC9A01_240X240=y"
+                "CONFIG_LCD_GC9A01_240X240=y",
+                "CONFIG_OTA_URL=\"https://openagent.vn/api/robot/ota\""
             ]
         }
     ]
