@@ -14,5 +14,5 @@ idf_build_set_property(MINIMAL_BUILD ON)
 # string verbatim and server-side integer comparison treats any mismatch
 # (including missing/extra components) as a version difference, which would
 # loop OTA offers. Bump per docs/ota.md + OTA-DECISION.md.
-set(PROJECT_VER "0.2.2")
+set(PROJECT_VER "0.2.2.1")
 project(xiaozhi)
